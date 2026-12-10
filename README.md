@@ -6,7 +6,7 @@ Invoke ships a snapshot of these files. An admin can fetch newer ones from the M
 
 1. Open **API Keys**.
 2. Under **External models catalog**, click **Check for updates**.
-3. Click **Update**.
+3. Click **Update all**, or **Update** on a single file.
 
 Invoke reads `index.json` from this repository's `main` branch, then downloads the files it lists and checks each against its SHA-256. It installs them only after they validate.
 
@@ -34,7 +34,9 @@ Rules CI enforces:
 - **File name and ID.** The file name equals `provider.id`. The provider ID never changes.
 - **Revision.** Every changed file has a higher `revision` than on `main`.
 - **Schemas.** Every file validates against every schema in `schemas/`. If a file needs something an older Invoke does not understand, set `provider.min_invoke_version` above that version. Older Invokes then skip the file instead of failing on it.
-- **Format.** LF line endings. Files are at most 1 MiB.
+- **Format.** LF line endings. Files are at most 1 MiB. File names are not Windows device names (`con`, `nul`, `com1`, ...).
+- **Versions.** `provider.min_invoke_version` looks like `7.1.0`.
+- **Unique IDs.** No two provider IDs differ only in case or in `-` versus `_`; Invoke stores keys under that normalized form.
 - **Index.** `index.json` matches the files.
 
 A merged change reaches every Invoke install on its next catalog update. A provider file also decides where that provider's API key is sent, so every change needs a maintainer review.
