@@ -16,13 +16,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-import jsonschema
-
 ROOT = Path(__file__).resolve().parent.parent
 PROVIDERS = ROOT / "providers"
 SCHEMAS = ROOT / "schemas"
 INDEX = ROOT / "index.json"
 NAME = re.compile(r"^[a-z0-9][a-z0-9_-]*\.json$")
+# Windows refuses these as file names whatever the extension, so Invoke would fail to install them.
+RESERVED_STEMS = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(0, 10)), *(f"lpt{i}" for i in range(0, 10))}
+VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 MAX_FILE_BYTES = 1024 * 1024
 MAX_FILES = 256
 
@@ -63,8 +64,16 @@ def _git_show(ref: str, path: str) -> bytes | None:
     return result.stdout if result.returncode == 0 else None
 
 
+def _normalized(provider_id: str) -> str:
+    """Invoke stores keys under this form, so two IDs that agree here would share one key."""
+    return provider_id.casefold().replace("-", "_")
+
+
 def check(base: str | None) -> list[str]:
+    import jsonschema
+
     errors: list[str] = []
+    seen_ids: dict[str, str] = {}
     files = _provider_files()
     if len(files) > MAX_FILES:
         errors.append(f"providers/: {len(files)} files, at most {MAX_FILES}")
@@ -78,6 +87,8 @@ def check(base: str | None) -> list[str]:
         raw = path.read_bytes()
         if not NAME.fullmatch(path.name):
             errors.append(f"{where}: the file name must match {NAME.pattern}")
+        if path.stem.casefold() in RESERVED_STEMS:
+            errors.append(f"{where}: {path.stem!r} is a reserved device name on Windows")
         if len(raw) > MAX_FILE_BYTES:
             errors.append(f"{where}: larger than {MAX_FILE_BYTES} bytes")
         if b"\r" in raw:
@@ -94,16 +105,24 @@ def check(base: str | None) -> list[str]:
             continue
         if provider.get("id") != path.stem:
             errors.append(f"{where}: provider.id must equal the file name ({path.stem!r})")
-        if not isinstance(data.get("revision"), int) or data["revision"] < 1:
+        revision = data.get("revision")
+        if isinstance(revision, bool) or not isinstance(revision, int) or revision < 1:
             errors.append(f"{where}: revision must be an integer >= 1")
+        provider_id = provider.get("id")
+        if isinstance(provider_id, str):
+            other = seen_ids.setdefault(_normalized(provider_id), path.name)
+            if other != path.name:
+                errors.append(f"{where}: provider.id {provider_id!r} clashes with {other} (case, '-' and '_' count as equal)")
+        required = provider.get("min_invoke_version")
+        if required is not None and not (isinstance(required, str) and VERSION.fullmatch(required)):
+            errors.append(f"{where}: provider.min_invoke_version must look like 7.1.0; Invoke refuses the file otherwise")
 
         # A file must load in every Invoke it claims to support: a schema it fails needs a higher min_invoke_version.
-        required = provider.get("min_invoke_version")
         for version, schema in schemas.items():
             failures = sorted(jsonschema.Draft202012Validator(schema).iter_errors(data), key=lambda e: e.json_path)
             if not failures:
                 continue
-            if required and _release(required) > _release(version):
+            if isinstance(required, str) and VERSION.fullmatch(required) and _release(required) > _release(version):
                 continue
             for failure in failures[:5]:
                 errors.append(
