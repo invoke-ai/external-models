@@ -1,0 +1,35 @@
+{
+  "index_version": 1,
+  "files": [
+    {
+      "name": "alibabacloud.json",
+      "revision": 1,
+      "schema_version": 1,
+      "sha256": "31a6ca6fe52bd0a47d8ebd995877827c763aa670b0244b29168e5edfeea1e9ed"
+    },
+    {
+      "name": "atlascloud.json",
+      "revision": 1,
+      "schema_version": 1,
+      "sha256": "a583ab9378fc02803c6bcdecdddc0834548a812284802c04341f61506ef34d4f"
+    },
+    {
+      "name": "gemini.json",
+      "revision": 1,
+      "schema_version": 1,
+      "sha256": "f0bf1e979dba85ad8a1b5b78fd50379034125208b0e83463ea206f5b92facfa9"
+    },
+    {
+      "name": "openai.json",
+      "revision": 1,
+      "schema_version": 1,
+      "sha256": "fe87cb01f293e0ca18f2a0a1252af2ea3a683404edc65c5e0ca4f47eb33b5de5"
+    },
+    {
+      "name": "seedream.json",
+      "revision": 1,
+      "schema_version": 1,
+      "sha256": "ca645c581dad6b4cfb89acc5ecba0f98d557628b87e3bbe1cb72bd0dcd6c9465"
+    }
+  ]
+}

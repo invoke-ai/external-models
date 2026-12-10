@@ -1,0 +1,739 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "CatalogModel": {
+      "additionalProperties": false,
+      "properties": {
+        "provider_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The provider of this model, in a file that has no `provider` block of its own and no file-level `provider_id`",
+          "title": "Provider Id"
+        },
+        "provider_model_id": {
+          "minLength": 1,
+          "title": "Provider Model Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "capabilities": {
+          "$ref": "#/$defs/ExternalModelCapabilities"
+        },
+        "default_settings": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExternalApiModelDefaultSettings"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "panel_schema": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExternalModelPanelSchema"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "protocol_profile": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Protocol-specific settings, validated by the provider's protocol",
+          "title": "Protocol Profile"
+        },
+        "options": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {},
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The model's request options: the name of a provider `option_sets` entry, or a list of options. Validated by the loader, so an invalid option only takes this model down.",
+          "title": "Options"
+        },
+        "min_invoke_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Oldest Invoke that can use this model",
+          "title": "Min Invoke Version"
+        }
+      },
+      "required": [
+        "provider_model_id",
+        "name",
+        "description",
+        "capabilities"
+      ],
+      "title": "CatalogModel",
+      "type": "object"
+    },
+    "CatalogProvider": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Provider ID, as in `external://<id>/<model id>`: lower case letters and digits, separated by `-` or `_`",
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "One line about the provider, shown beside its API key",
+          "title": "Description"
+        },
+        "protocol": {
+          "description": "ID of the protocol class that speaks to this provider",
+          "minLength": 1,
+          "title": "Protocol",
+          "type": "string"
+        },
+        "base_url": {
+          "description": "Default API base URL; a configured base URL overrides it. An absolute `https://` URL without query, fragment or credentials (`http://` only for hosts on this machine or a private network: localhost, loopback, private and link-local addresses, names without a dot, and names ending in `.lan`, `.local`, `.internal` or `.home.arpa`).",
+          "minLength": 1,
+          "title": "Base Url",
+          "type": "string"
+        },
+        "auth": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How the API key is sent: `bearer` (Authorization header), `header:<Name>`, `query:<Name>` or `none` (no key needed). Omitted: the protocol's default. The key goes only to the base URL's origin.",
+          "title": "Auth"
+        },
+        "extra_headers": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fixed headers sent with every request to the base URL's origin. Never a secret.",
+          "title": "Extra Headers"
+        },
+        "extra_query": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fixed query parameters of every request to the base URL's origin. Never a secret.",
+          "title": "Extra Query"
+        },
+        "path_prefix": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Path joined after the base URL before every endpoint, e.g. `/v1`",
+          "title": "Path Prefix"
+        },
+        "min_invoke_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Oldest Invoke that can use this provider",
+          "title": "Min Invoke Version"
+        },
+        "option_sets": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "items": {},
+                "type": "array"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Named lists of model options that models refer to by name. Each set is validated when a model uses it, so one bad set only takes its models down.",
+          "title": "Option Sets"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "protocol",
+        "base_url"
+      ],
+      "title": "CatalogProvider",
+      "type": "object"
+    },
+    "ExternalApiModelDefaultSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Width"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height"
+        },
+        "num_images": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Num Images"
+        }
+      },
+      "title": "ExternalApiModelDefaultSettings",
+      "type": "object"
+    },
+    "ExternalImageSize": {
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ],
+      "title": "ExternalImageSize",
+      "type": "object"
+    },
+    "ExternalModelCapabilities": {
+      "additionalProperties": false,
+      "properties": {
+        "modes": {
+          "items": {
+            "enum": [
+              "txt2img",
+              "img2img",
+              "inpaint"
+            ],
+            "type": "string"
+          },
+          "title": "Modes",
+          "type": "array"
+        },
+        "supports_reference_images": {
+          "default": false,
+          "title": "Supports Reference Images",
+          "type": "boolean"
+        },
+        "supports_negative_prompt": {
+          "default": true,
+          "title": "Supports Negative Prompt",
+          "type": "boolean"
+        },
+        "supports_seed": {
+          "default": false,
+          "title": "Supports Seed",
+          "type": "boolean"
+        },
+        "supports_guidance": {
+          "default": false,
+          "title": "Supports Guidance",
+          "type": "boolean"
+        },
+        "supports_steps": {
+          "default": false,
+          "title": "Supports Steps",
+          "type": "boolean"
+        },
+        "max_images_per_request": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Images Per Request"
+        },
+        "max_image_size": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExternalImageSize"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "allowed_aspect_ratios": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Allowed Aspect Ratios"
+        },
+        "aspect_ratio_sizes": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/ExternalImageSize"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Aspect Ratio Sizes"
+        },
+        "resolution_presets": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ExternalResolutionPreset"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolution Presets"
+        },
+        "max_reference_images": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Reference Images"
+        },
+        "mask_format": {
+          "default": "none",
+          "enum": [
+            "alpha",
+            "binary",
+            "none"
+          ],
+          "title": "Mask Format",
+          "type": "string"
+        },
+        "input_image_required_for": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "txt2img",
+                  "img2img",
+                  "inpaint"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input Image Required For"
+        },
+        "max_total_images": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Most images a request may carry, counting inputs and outputs together",
+          "title": "Max Total Images"
+        }
+      },
+      "title": "ExternalModelCapabilities",
+      "type": "object"
+    },
+    "ExternalModelPanelControl": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "enum": [
+            "reference_images",
+            "dimensions",
+            "seed"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "slider_min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Slider Min"
+        },
+        "slider_max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Slider Max"
+        },
+        "number_input_min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Number Input Min"
+        },
+        "number_input_max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Number Input Max"
+        },
+        "fine_step": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fine Step"
+        },
+        "coarse_step": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Coarse Step"
+        },
+        "marks": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Marks"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ExternalModelPanelControl",
+      "type": "object"
+    },
+    "ExternalModelPanelSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "prompts": {
+          "items": {
+            "$ref": "#/$defs/ExternalModelPanelControl"
+          },
+          "title": "Prompts",
+          "type": "array"
+        },
+        "image": {
+          "items": {
+            "$ref": "#/$defs/ExternalModelPanelControl"
+          },
+          "title": "Image",
+          "type": "array"
+        },
+        "generation": {
+          "items": {
+            "$ref": "#/$defs/ExternalModelPanelControl"
+          },
+          "title": "Generation",
+          "type": "array"
+        }
+      },
+      "title": "ExternalModelPanelSchema",
+      "type": "object"
+    },
+    "ExternalResolutionPreset": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "description": "Display label, e.g. '1:1 (1K)'",
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "aspect_ratio": {
+          "description": "Aspect ratio string, e.g. '1:1'",
+          "minLength": 1,
+          "title": "Aspect Ratio",
+          "type": "string"
+        },
+        "image_size": {
+          "description": "Image size preset, e.g. '1K'",
+          "minLength": 1,
+          "title": "Image Size",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "aspect_ratio",
+        "image_size",
+        "width",
+        "height"
+      ],
+      "title": "ExternalResolutionPreset",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A whole provider file, as the JSON Schema for editors and the catalog repository's checks describe it.\n\nThe loader reads files by hand so that one bad model never takes the others down; this model is the strict form of\nthe same format. `protocol_profile` stays an open object here: each protocol validates its own.",
+  "properties": {
+    "$schema": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The URL of this schema; editors use it for completion",
+      "title": "$Schema"
+    },
+    "schema_version": {
+      "description": "Version of the file format. A file with a version newer than Invoke reads is not loaded.",
+      "minimum": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "revision": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Version of this file's content, raised by one with every change. Official files carry it: an update replaces an installed official file only when its revision is higher. Own files may omit it.",
+      "title": "Revision"
+    },
+    "provider": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CatalogProvider"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The provider this file defines. Omit it in a file that only adds models."
+    },
+    "provider_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The provider the models of a file without a `provider` block belong to, unless a model names another",
+      "title": "Provider Id"
+    },
+    "models": {
+      "items": {
+        "$ref": "#/$defs/CatalogModel"
+      },
+      "title": "Models",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "models"
+  ],
+  "title": "Invoke external models provider file (Invoke 7.0.0-post.1)",
+  "type": "object"
+}
